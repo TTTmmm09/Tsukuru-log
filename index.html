@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff8b8b">
+  <meta name="description" content="月ごとの制作計画と工程を管理するアプリ">
+  <title>つくるログ｜制作管理</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">MY CREATIVE PLANNER</p>
+        <h1>つくるログ <span class="sparkle">✳</span></h1>
+      </div>
+      <button class="icon-button" id="settingsBtn" aria-label="設定">⚙</button>
+    </header>
+
+    <nav class="main-tabs" aria-label="メインメニュー">
+      <button class="tab active" data-view="month">月別</button>
+      <button class="tab" data-view="year">年間一覧</button>
+    </nav>
+
+    <main>
+      <section id="monthView" class="view">
+        <div class="month-heading">
+          <button class="round-button" id="prevMonth" aria-label="前の月">‹</button>
+          <div class="month-title-wrap">
+            <p class="eyebrow">MONTHLY PLAN</p>
+            <h2 id="monthTitle">2026年12月</h2>
+          </div>
+          <button class="round-button" id="nextMonth" aria-label="次の月">›</button>
+        </div>
+        <div class="calendar-card card">
+          <div class="calendar-weekdays">
+            <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+          </div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+          <div class="calendar-legend"><i></i> 制作タスクがある日</div>
+        </div>
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR PROJECTS</p><h3 id="selectedDateTitle">今月の制作</h3></div>
+          <button class="primary-button small" id="addTaskBtn">＋ 追加</button>
+        </div>
+        <div id="monthStats" class="stats-strip"></div>
+        <div id="taskList" class="task-list"></div>
+        <div id="emptyMonth" class="empty-state hidden">
+          <div class="empty-icon">✎</div>
+          <strong>まだ制作タスクがありません</strong>
+          <p>「＋ 追加」から、今月の制作を登録してみよう。</p>
+        </div>
+      </section>
+
+      <section id="yearView" class="view hidden">
+        <div class="year-heading">
+          <p class="eyebrow">YEAR AT A GLANCE</p>
+          <div class="year-switch">
+            <button class="round-button" id="prevYear" aria-label="前年">‹</button>
+            <h2 id="yearTitle">2026年</h2>
+            <button class="round-button" id="nextYear" aria-label="翌年">›</button>
+          </div>
+          <p class="subtle">月ごとの制作量と完了状況を見渡せます。</p>
+        </div>
+        <div id="yearSummary" class="year-summary card"></div>
+        <div id="yearGrid" class="year-grid"></div>
+      </section>
+    </main>
+
+    <footer class="footer-note">Your ideas, one step at a time.</footer>
+  </div>
+
+  <dialog id="taskDialog" class="modal">
+    <form id="taskForm" method="dialog">
+      <div class="modal-header">
+        <div><p class="eyebrow">NEW PROJECT</p><h2 id="taskDialogTitle">制作を追加</h2></div>
+        <button type="button" class="close-button" data-close="taskDialog">×</button>
+      </div>
+      <label>制作内容 <input id="taskName" required maxlength="100" placeholder="例：ストップモーション映像を制作する"></label>
+      <label>完成期限 <input id="taskDeadline" type="date" required></label>
+      <label>補足・条件 <textarea id="taskNotes" rows="3" placeholder="例：1分程度、実写撮影、音も付ける"></textarea></label>
+      <div class="generator-note"><span>✦</span><div><strong>工程を自動で提案</strong><p>制作内容と期限から、工程と各工程の期限を組み立てます。生成後に編集できます。</p></div></div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-close="taskDialog">キャンセル</button>
+        <button type="submit" class="primary-button">工程を作成</button>
+      </div>
+      <p class="fine-print">初版では外部AIを使わず、制作内容に応じたテンプレートと期限の逆算で提案します。</p>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="modal">
+    <form method="dialog">
+      <div class="modal-header">
+        <div><p class="eyebrow">CUSTOMIZE</p><h2>設定</h2></div>
+        <button type="button" class="close-button" data-close="settingsDialog">×</button>
+      </div>
+      <h3 class="setting-title">テーマカラー</h3>
+      <div class="theme-options">
+        <button type="button" class="theme-choice" data-theme="colorful"><span class="swatches colorful"></span>カラフル</button>
+        <button type="button" class="theme-choice" data-theme="pastel"><span class="swatches pastel"></span>パステル</button>
+        <button type="button" class="theme-choice" data-theme="mono"><span class="swatches mono"></span>モノトーン</button>
+        <button type="button" class="theme-choice" data-theme="dark"><span class="swatches dark"></span>ダーク</button>
+      </div>
+      <div class="settings-info">
+        <strong>データ保存について</strong>
+        <p>タスク・工程・チェック状態・テーマは、このブラウザの端末内に保存されます。ブラウザのデータを消去すると、保存内容も消える場合があります。</p>
+      </div>
+      <div class="modal-actions"><button type="button" class="primary-button" data-close="settingsDialog">閉じる</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="editStepDialog" class="modal">
+    <form id="editStepForm" method="dialog">
+      <div class="modal-header">
+        <div><p class="eyebrow">EDIT STEP</p><h2>工程を編集</h2></div>
+        <button type="button" class="close-button" data-close="editStepDialog">×</button>
+      </div>
+      <label>工程名 <input id="stepName" required maxlength="100"></label>
+      <label>期限 <input id="stepDeadline" type="date"></label>
+      <div class="modal-actions">
+        <button type="button" class="danger-button" id="deleteStepBtn">削除</button>
+        <span class="spacer"></span>
+        <button type="button" class="secondary-button" data-close="editStepDialog">キャンセル</button>
+        <button type="submit" class="primary-button">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
