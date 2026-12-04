@@ -112,3 +112,22 @@ textarea{resize:vertical}
 
 .selected-date-panel{padding:13px 15px;margin:-12px 0 23px}.selected-date-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.selected-date-head strong{font-size:13px}.selected-date-count{font-size:10px;color:var(--muted)}.selected-date-item{padding:9px 0;border-top:1px solid var(--line)}.selected-date-task{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:900}.selected-date-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0}.selected-date-step{font-size:11px;color:var(--muted);margin:5px 0 0 15px;line-height:1.5}.selected-date-note{font-size:10px;color:var(--muted);margin:5px 0 0 15px;line-height:1.5}
 select{appearance:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font-size:13px}
+:root.custom-theme{--accent:var(--custom-accent);--accent-soft:color-mix(in srgb,var(--custom-accent) 18%,white);--accent-2:var(--custom-accent)}
+.settings-tabs{display:flex;gap:7px;padding:4px;background:var(--surface-2);border-radius:13px;margin-bottom:15px}
+.settings-tab{flex:1;border:0;border-radius:10px;background:transparent;color:var(--muted);padding:10px 7px;font-size:11px;font-weight:900}
+.settings-tab.active{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.settings-panel{display:grid;gap:13px}
+.custom-color-row{display:flex;align-items:center;justify-content:space-between;grid-template-columns:1fr auto;background:var(--surface-2);padding:9px 12px;border-radius:12px}
+.custom-color-row input{width:52px;height:36px;padding:3px;border:0;background:transparent}
+.setting-toggle{display:flex;align-items:center;gap:9px;background:var(--surface-2);padding:11px 12px;border-radius:12px}
+.setting-toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.swatches.custom{background:linear-gradient(90deg,#78bde8 50%,#a99bea 50%)}
+.template-editor{display:grid;gap:8px;max-height:45vh;overflow:auto;padding-right:2px}
+.template-group{border:1px solid var(--line);border-radius:13px;background:var(--bg);overflow:hidden}
+.template-group summary{padding:12px;font-size:12px;font-weight:900;cursor:pointer;list-style:none}
+.template-group summary:after{content:"＋";float:right;color:var(--muted)}
+.template-group[open] summary:after{content:"−"}
+.template-rows{padding:0 10px 10px;display:grid;gap:7px}
+.template-row{display:grid;grid-template-columns:minmax(0,1fr) 76px 14px;align-items:center;gap:6px}
+.template-row input{padding:9px 8px;font-size:11px;min-width:0}
+.template-row span{font-size:11px;color:var(--muted)}

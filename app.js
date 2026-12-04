@@ -9,7 +9,7 @@
   const addDays = (date, days) => { const d=new Date(date); d.setDate(d.getDate()+days); return d; };
   const fmt = s => s ? `${parseDate(s).getMonth()+1}/${parseDate(s).getDate()}` : "期限未設定";
   const uid = () => Math.random().toString(36).slice(2,10);
-  const initial = {theme:"colorful", tasks:[]};
+  const initial = {theme:"colorful", customAccent:"#78bde8", showNotes:false, tasks:[], templateOverrides:{}};
   let state = load();
   let viewYear=today.getFullYear(), viewMonth=today.getMonth(), selectedDate=iso(new Date(viewYear,viewMonth,1));
   let expanded = new Set(), editingStep = null, editingTask = null;
@@ -26,7 +26,14 @@
   }
   function tasksOnDate(key){return state.tasks.map(task=>({task,steps:allSteps(task).filter(step=>(step.deadline||task.deadline)===key),deadline:task.deadline===key})).filter(x=>x.deadline||x.steps.length)}
   function progress(t){const s=allSteps(t);return s.length?Math.round(s.filter(x=>x.done).length/s.length*100):0}
-  function applyTheme(){document.documentElement.dataset.theme=state.theme||"colorful";$$(".theme-choice").forEach(b=>b.classList.toggle("selected",b.dataset.theme===state.theme))}
+  function applyTheme(){
+    document.documentElement.dataset.theme=state.theme||"colorful";
+    document.documentElement.style.setProperty("--custom-accent",state.customAccent||"#78bde8");
+    document.documentElement.classList.toggle("custom-theme",state.theme==="custom");
+    $$(".theme-choice").forEach(b=>b.classList.toggle("selected",b.dataset.theme===state.theme));
+    if($("#customAccent"))$("#customAccent").value=state.customAccent||"#78bde8";
+    if($("#showNotesSetting"))$("#showNotesSetting").checked=!!state.showNotes;
+  }
   function render(){
     applyTheme(); $("#monthTitle").textContent=`${viewYear}年${viewMonth+1}月`;
     $("#yearTitle").textContent=`${viewYear}年`; renderCalendar(); renderSelectedDate(); renderTasks(); renderYear();
@@ -52,7 +59,7 @@
     if(!items.length){panel.classList.add("hidden");return}
     panel.classList.remove("hidden");
     const head=document.createElement("div");head.className="selected-date-head";
-    const title=document.createElement("strong");title.textContent=`${parseDate(selectedDate).getMonth()+1}月${parseDate(selectedDate).getDate()}日の制作内容`;
+    const title=document.createElement("strong");title.textContent=`${parseDate(selectedDate).getMonth()+1}月${parseDate(selectedDate).getDate()}日までの作業`;
     const count=document.createElement("span");count.className="selected-date-count";count.textContent=`${items.length}件`;
     head.append(title,count);panel.append(head);
     items.forEach(({task,steps,deadline},index)=>{
@@ -62,7 +69,7 @@
       const label=document.createElement("span");label.textContent=task.name;name.append(dot,label);item.append(name);
       if(deadline){const due=document.createElement("p");due.className="selected-date-step";due.textContent="制作全体の完成期限";item.append(due)}
       steps.forEach(step=>{const line=document.createElement("p");line.className="selected-date-step";line.textContent=`${step.done?"✓ ":"・"}${step.name}${step.estimateHours?`（${step.estimateHours}h）`:""}`;item.append(line)});
-      if(task.notes){const note=document.createElement("p");note.className="selected-date-note";note.textContent=task.notes;item.append(note)}
+      if(state.showNotes&&task.notes){const note=document.createElement("p");note.className="selected-date-note";note.textContent=task.notes;item.append(note)}
       panel.append(item);
     });
   }
@@ -75,7 +82,7 @@
     });
     const done=tasks.filter(t=>progress(t)===100).length;
     $("#monthStats").innerHTML=`<span class="stat-chip"><b>${tasks.length}</b>制作</span><span class="stat-chip"><b>${done}</b>完了</span><span class="stat-chip"><b>${tasks.reduce((n,t)=>n+t.steps.filter(s=>s.done).length,0)}</b>工程完了</span>`;
-    $("#selectedDateTitle").textContent=`${viewMonth+1}月に作業する制作`;
+    $("#selectedDateTitle").textContent=`${viewMonth+1}月の制作`;
     $("#emptyMonth").classList.toggle("hidden",tasks.length>0);
     tasks.forEach((task,index)=>{
       const card=document.createElement("article");card.className="task-card";card.style.setProperty("--task-color",task.color||colors[index%colors.length]);
@@ -86,7 +93,7 @@
       card.append(top);
       if(isOpen){
         const detail=document.createElement("div");detail.className="task-details";
-        if(task.notes){const desc=document.createElement("p");desc.className="task-description";desc.textContent=task.notes;detail.append(desc)}
+        if(state.showNotes&&task.notes){const desc=document.createElement("p");desc.className="task-description";desc.textContent=task.notes;detail.append(desc)}
         task.steps.forEach(step=>{
           const row=document.createElement("div");row.className="step-row";
           const check=document.createElement("input");check.type="checkbox";check.className="step-check";check.checked=!!step.done;check.setAttribute("aria-label",step.name+"を完了");
@@ -155,7 +162,7 @@
     });
   }
   function switchView(name){$$(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("#monthView").classList.toggle("hidden",name!=="month");$("#yearView").classList.toggle("hidden",name!=="year")}
-  const templates = {
+  const baseTemplates = {
     illustration:[['参考資料・方向性の整理',2],['アイデア・構図ラフ',4],['ラフ調整・方向性決定',2],['線画・清書',6],['着彩・仕上げ',8],['最終確認・書き出し',2]],
     mv:[['コンセプト・演出構想',5],['構成・絵コンテ',8],['素材・イラスト制作',20],['モーション・アニメーション',25],['映像編集・合成',20],['音合わせ・調整',5],['最終確認・書き出し',7]],
     live2d:[['仕様・動きの設計',3],['イラスト制作・パーツ分け',12],['リギング',15],['モーション制作',10],['動作確認・修正',3],['書き出し・最終確認',2]],
@@ -169,16 +176,10 @@
   };
   const genreNames={illustration:"イラスト・一枚絵",mv:"MV・映像制作",animation:"Live2D・2Dアニメーション",installation:"展示・インスタレーション",graphic:"グラフィック・デザイン",webgame:"Web・アプリ・ゲーム",music:"楽曲制作",other:"その他"};
   function genreLabel(value){return genreNames[value]||"ジャンル未設定"}
+  function getTemplates(){return Object.fromEntries(Object.entries(baseTemplates).map(([key,items])=>[key,(state.templateOverrides?.[key]||items).map(x=>[String(x[0]),Math.max(0.5,Number(x[1])||0.5)])]))}
+  function templatesForGenre(genre,text){if(genre==="animation")return /live2d|live.?2d|リギング|パーツ分け|モデリング/.test(text)?"live2d":"animation2d";if(genre==="webgame")return /ゲーム|game/.test(text)?"game":"web";return ({illustration:"illustration",mv:"mv",installation:"installation",graphic:"graphic",music:"music",other:"other"})[genre]||"illustration";}
   function makePlan(name,deadline,notes,genre){
-    const text=(name+" "+notes).toLowerCase(); let type="illustration";
-    if(genre==="illustration") type="illustration";
-    else if(genre==="mv") type="mv";
-    else if(genre==="animation") type=/live2d|live.?2d|リギング|パーツ分け|モデリング/.test(text)?"live2d":"animation2d";
-    else if(genre==="installation") type="installation";
-    else if(genre==="graphic") type="graphic";
-    else if(genre==="webgame") type=/ゲーム|game/.test(text)?"game":"web";
-    else if(genre==="music") type="music";
-    else if(genre==="other") type="other";
+    const text=(name+" "+notes).toLowerCase(); const type=templatesForGenre(genre,text); const templates=getTemplates();
     let stages=templates[type].map(x=>({name:x[0],hours:x[1]}));
     const quantity=text.match(/(\d+)\s*(枚|点|体|キャラ|ページ|分|秒)/);
     if(quantity){const n=Number(quantity[1]),unit=quantity[2];let factor=1;
@@ -196,17 +197,28 @@
     return stages.map((stage,i)=>{accumulated+=stage.hours;const due=i===stages.length-1?end:addDays(start,Math.min(span,Math.max(0,Math.round(span*accumulated/total)-1)));
       return {id:uid(),name:stage.name,deadline:iso(due),done:false,estimateHours:stage.hours,estimateDays:Math.round(stage.hours/5*10)/10};});
   }
-  function openTaskDialog(){editingTask=null;$("#taskDialogTitle").textContent="制作を追加";$("#taskName").value="";$("#taskNotes").value="";$("#taskGenre").value="";$("#taskDeadline").value=iso(new Date(viewYear,viewMonth+1,0));$("#taskDialog").showModal()}
+  function openTaskDialog(){
+    editingTask=null;$("#taskDialogTitle").textContent="制作を追加";$("#taskSubmitButton").textContent="工程を作成";
+    $("#taskName").value="";$("#taskNotes").value="";$("#taskGenre").value="";$("#taskDeadline").value=iso(new Date(viewYear,viewMonth+1,0));$("#taskDialog").showModal();
+  }
+  function openEditTaskDialog(id){
+    const t=state.tasks.find(x=>x.id===id);if(!t)return;editingTask=id;
+    $("#taskDialogTitle").textContent="制作内容を編集";$("#taskSubmitButton").textContent="変更を保存";
+    $("#taskName").value=t.name;$("#taskNotes").value=t.notes||"";$("#taskGenre").value=t.genre||"";$("#taskDeadline").value=t.deadline||"";$("#taskDialog").showModal();
+  }
   $("#taskForm").addEventListener("submit",e=>{
     e.preventDefault();const name=$("#taskName").value.trim(),deadline=$("#taskDeadline").value,notes=$("#taskNotes").value.trim(),genre=$("#taskGenre").value;
     if(!name||!deadline||!genre){showToast("制作ジャンルを選択してください");return;}
-    const steps=makePlan(name,deadline,notes,genre);
-    const task={id:uid(),name,deadline,notes,genre,steps,color:colors[state.tasks.length%colors.length]};
-    state.tasks.push(task);save();expanded.add(task.id);viewYear=parseDate(deadline).getFullYear();viewMonth=parseDate(deadline).getMonth();selectedDate=deadline;
-    $("#taskDialog").close();render();showToast("工程を作成して保存しました");
+    if(editingTask){const task=state.tasks.find(t=>t.id===editingTask);if(!task)return;
+      task.name=name;task.deadline=deadline;task.notes=notes;task.genre=genre;expanded.add(task.id);
+      viewYear=parseDate(deadline).getFullYear();viewMonth=parseDate(deadline).getMonth();selectedDate=deadline;
+      save();$("#taskDialog").close();render();showToast("制作内容を更新しました");
+    }else{const steps=makePlan(name,deadline,notes,genre);const task={id:uid(),name,deadline,notes,genre,steps,color:colors[state.tasks.length%colors.length]};
+      state.tasks.push(task);save();expanded.add(task.id);viewYear=parseDate(deadline).getFullYear();viewMonth=parseDate(deadline).getMonth();selectedDate=deadline;
+      $("#taskDialog").close();render();showToast("工程を作成して保存しました");}
   });
   function addStep(taskId){const name=prompt("追加する工程名");if(!name?.trim())return;const due=prompt("期限（YYYY-MM-DD）※空欄でもOK",state.tasks.find(t=>t.id===taskId).deadline)||"";const t=state.tasks.find(t=>t.id===taskId);t.steps.push({id:uid(),name:name.trim(),deadline:/^\d{4}-\d{2}-\d{2}$/.test(due)?due:"",done:false,estimateHours:1,estimateDays:0.2});save();render();expanded.add(taskId);renderTasks()}
-  function editTask(id){const t=state.tasks.find(x=>x.id===id);const name=prompt("制作内容",t.name);if(name===null)return;const deadline=prompt("完成期限（YYYY-MM-DD）",t.deadline);if(deadline===null)return;t.name=name.trim()||t.name;if(/^\d{4}-\d{2}-\d{2}$/.test(deadline))t.deadline=deadline;save();render();showToast("制作内容を更新しました")}
+  function editTask(id){openEditTaskDialog(id)}
   function deleteTask(id){if(!confirm("この制作と工程を削除しますか？"))return;state.tasks=state.tasks.filter(t=>t.id!==id);expanded.delete(id);save();render();showToast("削除しました")}
   function openStepEditor(taskId,stepId){editingStep={taskId,stepId};const t=state.tasks.find(x=>x.id===taskId),s=t.steps.find(x=>x.id===stepId);$("#stepName").value=s.name;$("#stepDeadline").value=s.deadline||"";$("#editStepDialog").showModal()}
   $("#editStepForm").addEventListener("submit",e=>{e.preventDefault();if(!editingStep)return;const t=state.tasks.find(x=>x.id===editingStep.taskId),s=t.steps.find(x=>x.id===editingStep.stepId);s.name=$("#stepName").value.trim()||s.name;s.deadline=$("#stepDeadline").value;save();$("#editStepDialog").close();render();expanded.add(t.id);renderTasks();});
@@ -218,6 +230,15 @@
   $$(".tab").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
   $$("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
   $$(".theme-choice").forEach(b=>b.addEventListener("click",()=>{state.theme=b.dataset.theme;save();applyTheme();showToast("テーマを変更しました")}));
+  $("#customAccent").addEventListener("input",e=>{state.customAccent=e.target.value;state.theme="custom";save();applyTheme()});
+  $("#showNotesSetting").addEventListener("change",e=>{state.showNotes=e.target.checked;save();render()});
+  $$(".settings-tab").forEach(b=>b.addEventListener("click",()=>{$$(".settings-tab").forEach(x=>x.classList.toggle("active",x===b));$("#settingsGeneral").classList.toggle("hidden",b.dataset.settingsTab!=="general");$("#settingsTemplates").classList.toggle("hidden",b.dataset.settingsTab!=="templates");if(b.dataset.settingsTab==="templates")renderTemplateEditor()}));
+  function renderTemplateEditor(){const root=$("#templateEditor");root.innerHTML="";const data=getTemplates();
+    const labels={illustration:"イラスト・一枚絵",mv:"MV・映像制作",live2d:"Live2D",animation2d:"手描き2Dアニメーション",installation:"展示・インスタレーション",graphic:"グラフィック・デザイン",web:"Web・アプリ",game:"ゲーム",music:"楽曲制作",other:"その他"};
+    Object.entries(data).forEach(([key,items])=>{const group=document.createElement("details");group.className="template-group";const summary=document.createElement("summary");summary.textContent=labels[key]||key;group.append(summary);const rows=document.createElement("div");rows.className="template-rows";
+      items.forEach((item,index)=>{const row=document.createElement("div");row.className="template-row";row.dataset.key=key;row.dataset.index=index;const name=document.createElement("input");name.type="text";name.value=item[0];name.maxLength=60;name.setAttribute("aria-label","工程名");const hours=document.createElement("input");hours.type="number";hours.min="0.5";hours.step="0.5";hours.value=item[1];hours.setAttribute("aria-label","作業時間（時間）");const unit=document.createElement("span");unit.textContent="h";row.append(name,hours,unit);rows.append(row)});group.append(rows);root.append(group)});
+  }
+  $("#saveTemplatesBtn").addEventListener("click",()=>{const next={};$("#templateEditor .template-group").forEach(group=>{const rows=[...group.querySelectorAll(".template-row")];if(!rows.length)return;const key=rows[0].dataset.key;next[key]=rows.map(row=>[row.querySelector('input[type="text"]').value.trim()||"工程",Math.max(0.5,Number(row.querySelector('input[type="number"]').value)||0.5)])});state.templateOverrides=next;save();showToast("工程テンプレートを保存しました")});
   if("serviceWorker" in navigator && location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   render();
 })();

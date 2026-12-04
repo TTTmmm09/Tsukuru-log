@@ -40,7 +40,7 @@
             <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
           </div>
           <div id="calendarGrid" class="calendar-grid"></div>
-          <div class="calendar-legend"><i></i> 制作タスクがある日</div>
+          
         </div>
         <section id="selectedDatePanel" class="selected-date-panel card hidden" aria-live="polite"></section>
         <div class="section-heading">
@@ -77,7 +77,7 @@
   <dialog id="taskDialog" class="modal">
     <form id="taskForm" method="dialog">
       <div class="modal-header">
-        <div><p class="eyebrow">NEW PROJECT</p><h2 id="taskDialogTitle">制作を追加</h2></div>
+        <div><p class="eyebrow">PROJECT</p><h2 id="taskDialogTitle">制作を追加</h2></div>
         <button type="button" class="close-button" data-close="taskDialog">×</button>
       </div>
       <label>制作内容 <input id="taskName" required maxlength="100" placeholder="例：オリジナルMVを制作する"></label>
@@ -99,7 +99,7 @@
       <div class="generator-note"><span>✦</span><div><strong>工程を自動で提案</strong><p>制作内容と期限から、工程と各工程の期限を組み立てます。生成後に編集できます。</p></div></div>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-close="taskDialog">キャンセル</button>
-        <button type="submit" class="primary-button">工程を作成</button>
+        <button type="submit" class="primary-button" id="taskSubmitButton">工程を作成</button>
       </div>
       <p class="fine-print">初版では外部AIを使わず、制作内容に応じたテンプレートと期限の逆算で提案します。</p>
     </form>
@@ -111,17 +111,28 @@
         <div><p class="eyebrow">CUSTOMIZE</p><h2>設定</h2></div>
         <button type="button" class="close-button" data-close="settingsDialog">×</button>
       </div>
+      <div class="settings-tabs"><button type="button" class="settings-tab active" data-settings-tab="general">表示・テーマ</button><button type="button" class="settings-tab" data-settings-tab="templates">工程テンプレート</button></div>
+      <section id="settingsGeneral" class="settings-panel">
       <h3 class="setting-title">テーマカラー</h3>
       <div class="theme-options">
         <button type="button" class="theme-choice" data-theme="colorful"><span class="swatches colorful"></span>カラフル</button>
         <button type="button" class="theme-choice" data-theme="pastel"><span class="swatches pastel"></span>パステル</button>
         <button type="button" class="theme-choice" data-theme="mono"><span class="swatches mono"></span>モノトーン</button>
         <button type="button" class="theme-choice" data-theme="dark"><span class="swatches dark"></span>ダーク</button>
+        <button type="button" class="theme-choice" data-theme="custom"><span class="swatches custom"></span>カスタム</button>
       </div>
+      <label class="custom-color-row">アクセントカラー <input id="customAccent" type="color" value="#78bde8"></label>
+      <label class="setting-toggle"><input id="showNotesSetting" type="checkbox"> 制作内容の補足文を表示する</label>
       <div class="settings-info">
         <strong>データ保存について</strong>
         <p>タスク・工程・チェック状態・テーマは、このブラウザの端末内に保存されます。ブラウザのデータを消去すると、保存内容も消える場合があります。</p>
       </div>
+      </section>
+      <section id="settingsTemplates" class="settings-panel hidden">
+        <p class="subtle">ジャンルごとの工程名と作業時間を編集できます。ここで変更した内容は、これから新しく作る制作に反映されます。</p>
+        <div id="templateEditor" class="template-editor"></div>
+        <button type="button" class="primary-button" id="saveTemplatesBtn">テンプレートを保存</button>
+      </section>
       <div class="modal-actions"><button type="button" class="primary-button" data-close="settingsDialog">閉じる</button></div>
     </form>
   </dialog>
