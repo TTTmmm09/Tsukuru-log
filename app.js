@@ -17,13 +17,19 @@
   function load(){ try{return {...initial,...JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")}}catch{return {...initial}} }
   function save(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
   function showToast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove("show"),2200)}
-  function monthTasks(y,m){return state.tasks.filter(t=>{const d=parseDate(t.deadline);return d.getFullYear()===y&&d.getMonth()===m})}
   function allSteps(t){return t.steps||[]}
+  function taskTouchesMonth(t,y,m){
+    const matches=allSteps(t).some(step=>{const due=step.deadline||t.deadline;if(!due)return false;const d=parseDate(due);return d.getFullYear()===y&&d.getMonth()===m});
+    if(matches)return true;
+    if(t.deadline){const d=parseDate(t.deadline);return d.getFullYear()===y&&d.getMonth()===m}
+    return false;
+  }
+  function tasksOnDate(key){return state.tasks.map(task=>({task,steps:allSteps(task).filter(step=>(step.deadline||task.deadline)===key),deadline:task.deadline===key})).filter(x=>x.deadline||x.steps.length)}
   function progress(t){const s=allSteps(t);return s.length?Math.round(s.filter(x=>x.done).length/s.length*100):0}
   function applyTheme(){document.documentElement.dataset.theme=state.theme||"colorful";$$(".theme-choice").forEach(b=>b.classList.toggle("selected",b.dataset.theme===state.theme))}
   function render(){
     applyTheme(); $("#monthTitle").textContent=`${viewYear}年${viewMonth+1}月`;
-    $("#yearTitle").textContent=`${viewYear}年`; renderCalendar(); renderTasks(); renderYear();
+    $("#yearTitle").textContent=`${viewYear}年`; renderCalendar(); renderSelectedDate(); renderTasks(); renderYear();
   }
   function renderCalendar(){
     const first=new Date(viewYear,viewMonth,1), start=first.getDay(), count=new Date(viewYear,viewMonth+1,0).getDate();
@@ -40,21 +46,43 @@
       grid.append(b);
     }
   }
+  function renderSelectedDate(){
+    const panel=$("#selectedDatePanel"), items=tasksOnDate(selectedDate);
+    panel.innerHTML="";
+    if(!items.length){panel.classList.add("hidden");return}
+    panel.classList.remove("hidden");
+    const head=document.createElement("div");head.className="selected-date-head";
+    const title=document.createElement("strong");title.textContent=`${parseDate(selectedDate).getMonth()+1}月${parseDate(selectedDate).getDate()}日の制作内容`;
+    const count=document.createElement("span");count.className="selected-date-count";count.textContent=`${items.length}件`;
+    head.append(title,count);panel.append(head);
+    items.forEach(({task,steps,deadline},index)=>{
+      const item=document.createElement("div");item.className="selected-date-item";
+      const name=document.createElement("div");name.className="selected-date-task";
+      const dot=document.createElement("i");dot.className="selected-date-dot";dot.style.background=task.color||colors[index%colors.length];
+      const label=document.createElement("span");label.textContent=task.name;name.append(dot,label);item.append(name);
+      if(deadline){const due=document.createElement("p");due.className="selected-date-step";due.textContent="制作全体の完成期限";item.append(due)}
+      steps.forEach(step=>{const line=document.createElement("p");line.className="selected-date-step";line.textContent=`${step.done?"✓ ":"・"}${step.name}${step.estimateHours?`（${step.estimateHours}h）`:""}`;item.append(line)});
+      if(task.notes){const note=document.createElement("p");note.className="selected-date-note";note.textContent=task.notes;item.append(note)}
+      panel.append(item);
+    });
+  }
   function renderTasks(){
     const list=$("#taskList");list.innerHTML="";
-    const tasks=state.tasks.filter(t=>{
-      const d=parseDate(t.deadline);return d.getFullYear()===viewYear&&d.getMonth()===viewMonth;
-    }).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+    const tasks=state.tasks.filter(t=>taskTouchesMonth(t,viewYear,viewMonth)).sort((a,b)=>{
+      const ad=allSteps(a).map(x=>x.deadline||a.deadline).filter(Boolean).sort()[0]||a.deadline;
+      const bd=allSteps(b).map(x=>x.deadline||b.deadline).filter(Boolean).sort()[0]||b.deadline;
+      return (ad||"").localeCompare(bd||"");
+    });
     const done=tasks.filter(t=>progress(t)===100).length;
     $("#monthStats").innerHTML=`<span class="stat-chip"><b>${tasks.length}</b>制作</span><span class="stat-chip"><b>${done}</b>完了</span><span class="stat-chip"><b>${tasks.reduce((n,t)=>n+t.steps.filter(s=>s.done).length,0)}</b>工程完了</span>`;
-    $("#selectedDateTitle").textContent=`${viewMonth+1}月の制作`;
+    $("#selectedDateTitle").textContent=`${viewMonth+1}月に作業する制作`;
     $("#emptyMonth").classList.toggle("hidden",tasks.length>0);
     tasks.forEach((task,index)=>{
       const card=document.createElement("article");card.className="task-card";card.style.setProperty("--task-color",task.color||colors[index%colors.length]);
       const p=progress(task), isOpen=expanded.has(task.id);
       const top=document.createElement("div");top.className="task-top";
       top.innerHTML=`<span class="task-color"></span><div class="task-main"><div class="task-title"></div><div class="task-meta">完成期限 ${fmt(task.deadline)} ・ ${task.steps.length}工程 ・ ${p}%</div><div class="progress-line"><span style="width:${p}%"></span></div></div><button class="expand-button" aria-label="工程を展開">${isOpen?"−":"＋"}</button>`;
-      top.querySelector(".task-title").textContent=task.name;top.querySelector("button").addEventListener("click",()=>{isOpen?expanded.delete(task.id):expanded.add(task.id);renderTasks()});
+      top.querySelector(".task-title").textContent=task.name;top.querySelector(".task-meta").textContent=`完成期限 ${fmt(task.deadline)} ・ ${task.genre?genreLabel(task.genre):"ジャンル未設定"} ・ ${task.steps.length}工程 ・ ${p}%`;top.querySelector("button").addEventListener("click",()=>{isOpen?expanded.delete(task.id):expanded.add(task.id);renderTasks()});
       card.append(top);
       if(isOpen){
         const detail=document.createElement("div");detail.className="task-details";
@@ -136,19 +164,21 @@
     graphic:[['目的・条件の整理',2],['参考資料・リサーチ',3],['アイデア・ラフ制作',4],['デザイン制作',8],['修正・ブラッシュアップ',4],['最終確認・入稿データ作成',3]],
     web:[['要件整理',5],['仕様・画面設計',8],['デザイン・素材制作',10],['実装・プログラミング',20],['テスト・デバッグ',10],['修正・公開準備',7]],
     game:[['企画・要件整理',10],['ゲーム仕様・設計',12],['キャラクター・背景・素材制作',18],['プログラミング・実装',60],['素材組み込み・演出',15],['テスト・デバッグ',15],['調整・最終確認',7],['ビルド・公開',3]],
-    music:[['コンセプト・方向性決定',5],['作曲・メロディ制作',15],['編曲',12],['打ち込み・録音・音作り',10],['編集・素材整理',8],['ミックス',12],['マスタリング',4],['最終確認・書き出し',4]]
+    music:[['コンセプト・方向性決定',5],['作曲・メロディ制作',15],['編曲',12],['打ち込み・録音・音作り',10],['編集・素材整理',8],['ミックス',12],['マスタリング',4],['最終確認・書き出し',4]],
+    other:[['目的・完成イメージの整理',3],['参考資料・リサーチ',4],['企画・制作方法の検討',5],['素材・道具・環境の準備',4],['制作',20],['確認・修正',8],['仕上げ・完成',4]]
   };
-  function makePlan(name,deadline,notes){
+  const genreNames={illustration:"イラスト・一枚絵",mv:"MV・映像制作",animation:"Live2D・2Dアニメーション",installation:"展示・インスタレーション",graphic:"グラフィック・デザイン",webgame:"Web・アプリ・ゲーム",music:"楽曲制作",other:"その他"};
+  function genreLabel(value){return genreNames[value]||"ジャンル未設定"}
+  function makePlan(name,deadline,notes,genre){
     const text=(name+" "+notes).toLowerCase(); let type="illustration";
-    if(/live2d|live.?2d|リギング|パーツ分け|モデリング/.test(text)) type="live2d";
-    else if(/展示|インスタレーション|空間演出|会場設営/.test(text)) type="installation";
-    else if(/ゲーム|game/.test(text)) type="game";
-    else if(/web|ウェブ|サイト|アプリ|プログラム|開発|実装/.test(text)) type="web";
-    else if(/楽曲|作曲|編曲|音楽制作|オリジナル曲|music/.test(text)) type="music";
-    else if(/2dアニメ|手描きアニメ|原画|中割り/.test(text)) type="animation2d";
-    else if(/グラフィック|ポスター|ロゴ|冊子|パッケージ|チラシ|レイアウト/.test(text)) type="graphic";
-    else if(/mv|pv|映像|動画|ミュージックビデオ/.test(text)) type="mv";
-    else if(/イラスト|一枚絵|作画|漫画|キャラクター|絵/.test(text)) type="illustration";
+    if(genre==="illustration") type="illustration";
+    else if(genre==="mv") type="mv";
+    else if(genre==="animation") type=/live2d|live.?2d|リギング|パーツ分け|モデリング/.test(text)?"live2d":"animation2d";
+    else if(genre==="installation") type="installation";
+    else if(genre==="graphic") type="graphic";
+    else if(genre==="webgame") type=/ゲーム|game/.test(text)?"game":"web";
+    else if(genre==="music") type="music";
+    else if(genre==="other") type="other";
     let stages=templates[type].map(x=>({name:x[0],hours:x[1]}));
     const quantity=text.match(/(\d+)\s*(枚|点|体|キャラ|ページ|分|秒)/);
     if(quantity){const n=Number(quantity[1]),unit=quantity[2];let factor=1;
@@ -166,12 +196,12 @@
     return stages.map((stage,i)=>{accumulated+=stage.hours;const due=i===stages.length-1?end:addDays(start,Math.min(span,Math.max(0,Math.round(span*accumulated/total)-1)));
       return {id:uid(),name:stage.name,deadline:iso(due),done:false,estimateHours:stage.hours,estimateDays:Math.round(stage.hours/5*10)/10};});
   }
-  function openTaskDialog(){editingTask=null;$("#taskDialogTitle").textContent="制作を追加";$("#taskName").value="";$("#taskNotes").value="";$("#taskDeadline").value=iso(new Date(viewYear,viewMonth+1,0));$("#taskDialog").showModal()}
+  function openTaskDialog(){editingTask=null;$("#taskDialogTitle").textContent="制作を追加";$("#taskName").value="";$("#taskNotes").value="";$("#taskGenre").value="";$("#taskDeadline").value=iso(new Date(viewYear,viewMonth+1,0));$("#taskDialog").showModal()}
   $("#taskForm").addEventListener("submit",e=>{
-    e.preventDefault();const name=$("#taskName").value.trim(),deadline=$("#taskDeadline").value,notes=$("#taskNotes").value.trim();
-    if(!name||!deadline)return;
-    const steps=makePlan(name,deadline,notes);
-    const task={id:uid(),name,deadline,notes,steps,color:colors[state.tasks.length%colors.length]};
+    e.preventDefault();const name=$("#taskName").value.trim(),deadline=$("#taskDeadline").value,notes=$("#taskNotes").value.trim(),genre=$("#taskGenre").value;
+    if(!name||!deadline||!genre){showToast("制作ジャンルを選択してください");return;}
+    const steps=makePlan(name,deadline,notes,genre);
+    const task={id:uid(),name,deadline,notes,genre,steps,color:colors[state.tasks.length%colors.length]};
     state.tasks.push(task);save();expanded.add(task.id);viewYear=parseDate(deadline).getFullYear();viewMonth=parseDate(deadline).getMonth();selectedDate=deadline;
     $("#taskDialog").close();render();showToast("工程を作成して保存しました");
   });

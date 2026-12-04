@@ -42,6 +42,7 @@
           <div id="calendarGrid" class="calendar-grid"></div>
           <div class="calendar-legend"><i></i> 制作タスクがある日</div>
         </div>
+        <section id="selectedDatePanel" class="selected-date-panel card hidden" aria-live="polite"></section>
         <div class="section-heading">
           <div><p class="eyebrow">YOUR PROJECTS</p><h3 id="selectedDateTitle">今月の制作</h3></div>
           <button class="primary-button small" id="addTaskBtn">＋ 追加</button>
@@ -81,6 +82,19 @@
       </div>
       <label>制作内容 <input id="taskName" required maxlength="100" placeholder="例：オリジナルMVを制作する"></label>
       <label>完成期限 <input id="taskDeadline" type="date" required></label>
+      <label>制作ジャンル
+        <select id="taskGenre" required>
+          <option value="" disabled selected>ジャンルを選択</option>
+          <option value="illustration">イラスト・一枚絵</option>
+          <option value="mv">MV・映像制作</option>
+          <option value="animation">Live2D・2Dアニメーション</option>
+          <option value="installation">展示・インスタレーション</option>
+          <option value="graphic">グラフィック・デザイン</option>
+          <option value="webgame">Web・アプリ・ゲーム</option>
+          <option value="music">楽曲制作</option>
+          <option value="other">その他</option>
+        </select>
+      </label>
       <label>補足・条件 <textarea id="taskNotes" rows="3" placeholder="例：1分程度、実写撮影、音も付ける"></textarea></label>
       <div class="generator-note"><span>✦</span><div><strong>工程を自動で提案</strong><p>制作内容と期限から、工程と各工程の期限を組み立てます。生成後に編集できます。</p></div></div>
       <div class="modal-actions">

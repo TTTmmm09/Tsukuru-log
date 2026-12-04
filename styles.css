@@ -92,8 +92,8 @@ h2,h3,p{margin-top:0}.icon-button,.round-button,.close-button{border:0;backgroun
 .modal form{display:grid;gap:15px}.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}.modal-header h2{margin:0;font-size:21px;font-weight:900}
 .close-button{width:32px;height:32px;border-radius:10px;font-size:22px;box-shadow:none;background:var(--surface-2)}
 label{display:grid;gap:7px;font-size:12px;font-weight:800}
-input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font-size:13px;outline:none}
-input:focus,textarea:focus{border-color:var(--accent)}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font-size:13px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 textarea{resize:vertical}
 .generator-note{display:flex;gap:10px;background:var(--surface-2);padding:12px;border-radius:14px}.generator-note>span{font-size:19px;color:var(--accent)}
 .generator-note strong{font-size:12px}.generator-note p{font-size:10px;color:var(--muted);line-height:1.6;margin:3px 0 0}
@@ -109,3 +109,6 @@ textarea{resize:vertical}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#302b32;color:#fff;padding:11px 17px;border-radius:99px;font-size:12px;font-weight:700;transition:.25s;z-index:10;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:600px){.app-shell{padding-top:30px}.calendar-card{padding:20px}.day{height:43px}}
+
+.selected-date-panel{padding:13px 15px;margin:-12px 0 23px}.selected-date-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.selected-date-head strong{font-size:13px}.selected-date-count{font-size:10px;color:var(--muted)}.selected-date-item{padding:9px 0;border-top:1px solid var(--line)}.selected-date-task{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:900}.selected-date-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0}.selected-date-step{font-size:11px;color:var(--muted);margin:5px 0 0 15px;line-height:1.5}.selected-date-note{font-size:10px;color:var(--muted);margin:5px 0 0 15px;line-height:1.5}
+select{appearance:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:12px;font-size:13px}
