@@ -21,3 +21,8 @@
 - Custom theme supports main and sub colors.
 - Fixed template editor tab and added custom workflow templates.
 - Removed Graphic/Design and Web/App templates; game template remains.
+
+
+### v8（2026-12-07）
+- iPhoneの設定画面で工程テンプレートの見出しがつぶれて押しにくい問題を修正。
+- テンプレート見出しの高さ・文字位置・タップ領域を明示し、テンプレート一覧のスクロールを改善。
