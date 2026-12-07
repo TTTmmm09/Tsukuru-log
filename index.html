@@ -89,7 +89,6 @@
           <option value="mv">MV・映像制作</option>
           <option value="animation">Live2D・2Dアニメーション</option>
           <option value="installation">展示・インスタレーション</option>
-          <option value="graphic">グラフィック・デザイン</option>
           <option value="webgame">Web・アプリ・ゲーム</option>
           <option value="music">楽曲制作</option>
           <option value="other">その他</option>
@@ -121,8 +120,14 @@
         <button type="button" class="theme-choice" data-theme="dark"><span class="swatches dark"></span>ダーク</button>
         <button type="button" class="theme-choice" data-theme="custom"><span class="swatches custom"></span>カスタム</button>
       </div>
-      <label class="custom-color-row">アクセントカラー <input id="customAccent" type="color" value="#78bde8"></label>
+      <label class="custom-color-row">メインカラー <input id="customAccent" type="color" value="#78bde8"></label>
+      <label class="custom-color-row">サブカラー <input id="customSub" type="color" value="#a99bea"></label>
       <label class="setting-toggle"><input id="showNotesSetting" type="checkbox"> 制作内容の補足文を表示する</label>
+      <h3 class="setting-title">毎朝のタスク通知</h3>
+      <label class="setting-toggle"><input id="dailyReminderEnabled" type="checkbox"> 毎朝の通知を有効にする</label>
+      <label class="custom-color-row">通知する時刻 <input id="dailyReminderTime" type="time" value="09:00"></label>
+      <button type="button" class="secondary-button" id="enableNotificationsBtn">通知を許可する</button>
+      <p class="fine-print">アプリを開いている間に設定時刻を確認して通知します。アプリを閉じている間も確実に通知するには、Web Push用サーバーとの連携が必要です。</p>
       <div class="settings-info">
         <strong>データ保存について</strong>
         <p>タスク・工程・チェック状態・テーマは、このブラウザの端末内に保存されます。ブラウザのデータを消去すると、保存内容も消える場合があります。</p>
@@ -130,6 +135,7 @@
       </section>
       <section id="settingsTemplates" class="settings-panel hidden">
         <p class="subtle">ジャンルごとの工程名と作業時間を編集できます。ここで変更した内容は、これから新しく作る制作に反映されます。</p>
+        <div class="template-editor-tools"><input id="newTemplateName" maxlength="40" placeholder="新しいテンプレート名"><button type="button" class="secondary-button" id="createTemplateBtn">＋ 作成</button></div>
         <div id="templateEditor" class="template-editor"></div>
         <button type="button" class="primary-button" id="saveTemplatesBtn">テンプレートを保存</button>
       </section>

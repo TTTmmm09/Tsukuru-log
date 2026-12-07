@@ -9,7 +9,7 @@
   const addDays = (date, days) => { const d=new Date(date); d.setDate(d.getDate()+days); return d; };
   const fmt = s => s ? `${parseDate(s).getMonth()+1}/${parseDate(s).getDate()}` : "期限未設定";
   const uid = () => Math.random().toString(36).slice(2,10);
-  const initial = {theme:"colorful", customAccent:"#78bde8", showNotes:false, tasks:[], templateOverrides:{}};
+  const initial = {theme:"colorful", customAccent:"#78bde8", customSub:"#a99bea", showNotes:false, tasks:[], templateOverrides:{}, customTemplates:[], dailyReminderEnabled:false, dailyReminderTime:"09:00", lastNotifiedDate:""};
   let state = load();
   let viewYear=today.getFullYear(), viewMonth=today.getMonth(), selectedDate=iso(new Date(viewYear,viewMonth,1));
   let expanded = new Set(), editingStep = null, editingTask = null;
@@ -29,9 +29,13 @@
   function applyTheme(){
     document.documentElement.dataset.theme=state.theme||"colorful";
     document.documentElement.style.setProperty("--custom-accent",state.customAccent||"#78bde8");
+    document.documentElement.style.setProperty("--custom-sub",state.customSub||"#a99bea");
     document.documentElement.classList.toggle("custom-theme",state.theme==="custom");
     $$(".theme-choice").forEach(b=>b.classList.toggle("selected",b.dataset.theme===state.theme));
     if($("#customAccent"))$("#customAccent").value=state.customAccent||"#78bde8";
+    if($("#customSub"))$("#customSub").value=state.customSub||"#a99bea";
+    if($("#dailyReminderEnabled"))$("#dailyReminderEnabled").checked=!!state.dailyReminderEnabled;
+    if($("#dailyReminderTime"))$("#dailyReminderTime").value=state.dailyReminderTime||"09:00";
     if($("#showNotesSetting"))$("#showNotesSetting").checked=!!state.showNotes;
   }
   function render(){
@@ -168,19 +172,17 @@
     live2d:[['仕様・動きの設計',3],['イラスト制作・パーツ分け',12],['リギング',15],['モーション制作',10],['動作確認・修正',3],['書き出し・最終確認',2]],
     animation2d:[['コンセプト・演出構想',8],['絵コンテ・タイミング設計',10],['キャラクター・背景デザイン',12],['レイアウト・原画',25],['中割り・清書',30],['着彩',15],['撮影・コンポジット',10],['音付け',5],['最終確認・書き出し',5]],
     installation:[['コンセプト・展示計画',6],['作品構想・仕様決定',6],['試作・プロトタイプ',8],['素材・作品制作',20],['プログラム・機材設定',8],['動作テスト・調整',8],['搬入・設営・最終確認',4]],
-    graphic:[['目的・条件の整理',2],['参考資料・リサーチ',3],['アイデア・ラフ制作',4],['デザイン制作',8],['修正・ブラッシュアップ',4],['最終確認・入稿データ作成',3]],
-    web:[['要件整理',5],['仕様・画面設計',8],['デザイン・素材制作',10],['実装・プログラミング',20],['テスト・デバッグ',10],['修正・公開準備',7]],
     game:[['企画・要件整理',10],['ゲーム仕様・設計',12],['キャラクター・背景・素材制作',18],['プログラミング・実装',60],['素材組み込み・演出',15],['テスト・デバッグ',15],['調整・最終確認',7],['ビルド・公開',3]],
     music:[['コンセプト・方向性決定',5],['作曲・メロディ制作',15],['編曲',12],['打ち込み・録音・音作り',10],['編集・素材整理',8],['ミックス',12],['マスタリング',4],['最終確認・書き出し',4]],
     other:[['目的・完成イメージの整理',3],['参考資料・リサーチ',4],['企画・制作方法の検討',5],['素材・道具・環境の準備',4],['制作',20],['確認・修正',8],['仕上げ・完成',4]]
   };
-  const genreNames={illustration:"イラスト・一枚絵",mv:"MV・映像制作",animation:"Live2D・2Dアニメーション",installation:"展示・インスタレーション",graphic:"グラフィック・デザイン",webgame:"Web・アプリ・ゲーム",music:"楽曲制作",other:"その他"};
+  const genreNames={illustration:"イラスト・一枚絵",mv:"MV・映像制作",animation:"Live2D・2Dアニメーション",installation:"展示・インスタレーション",webgame:"Web・アプリ・ゲーム",music:"楽曲制作",other:"その他"};
   function genreLabel(value){return genreNames[value]||"ジャンル未設定"}
-  function getTemplates(){return Object.fromEntries(Object.entries(baseTemplates).map(([key,items])=>[key,(state.templateOverrides?.[key]||items).map(x=>[String(x[0]),Math.max(0.5,Number(x[1])||0.5)])]))}
-  function templatesForGenre(genre,text){if(genre==="animation")return /live2d|live.?2d|リギング|パーツ分け|モデリング/.test(text)?"live2d":"animation2d";if(genre==="webgame")return /ゲーム|game/.test(text)?"game":"web";return ({illustration:"illustration",mv:"mv",installation:"installation",graphic:"graphic",music:"music",other:"other"})[genre]||"illustration";}
+  function getTemplates(){const built=Object.fromEntries(Object.entries(baseTemplates).map(([key,items])=>[key,(state.templateOverrides?.[key]||items).map(x=>[String(x[0]),Math.max(0.5,Number(x[1])||0.5)])]));(state.customTemplates||[]).forEach(t=>built["custom_"+t.id]=(t.steps||[]).map(x=>[String(x[0]),Math.max(0.5,Number(x[1])||0.5)]));return built}
+  function templatesForGenre(genre,text){if(genre==="animation")return /live2d|live.?2d|リギング|パーツ分け|モデリング/.test(text)?"live2d":"animation2d";if(genre==="webgame")return /ゲーム|game/.test(text)?"game":"other";if(genre&&genre.startsWith("customtpl_"))return "custom_"+genre.slice(9);return ({illustration:"illustration",mv:"mv",installation:"installation",music:"music",other:"other"})[genre]||"illustration";}
   function makePlan(name,deadline,notes,genre){
     const text=(name+" "+notes).toLowerCase(); const type=templatesForGenre(genre,text); const templates=getTemplates();
-    let stages=templates[type].map(x=>({name:x[0],hours:x[1]}));
+    let stages=(templates[type]||templates.other).map(x=>({name:x[0],hours:x[1]}));
     const quantity=text.match(/(\d+)\s*(枚|点|体|キャラ|ページ|分|秒)/);
     if(quantity){const n=Number(quantity[1]),unit=quantity[2];let factor=1;
       if(["枚","点","ページ"].includes(unit)) factor=Math.max(1,Math.sqrt(n));
@@ -197,12 +199,13 @@
     return stages.map((stage,i)=>{accumulated+=stage.hours;const due=i===stages.length-1?end:addDays(start,Math.min(span,Math.max(0,Math.round(span*accumulated/total)-1)));
       return {id:uid(),name:stage.name,deadline:iso(due),done:false,estimateHours:stage.hours,estimateDays:Math.round(stage.hours/5*10)/10};});
   }
+  function refreshCustomGenreOptions(){const select=$("#taskGenre");[...select.querySelectorAll("option[data-custom]")].forEach(o=>o.remove());(state.customTemplates||[]).forEach(t=>{const o=document.createElement("option");o.value="customtpl_"+t.id;o.textContent=t.name;o.dataset.custom="1";select.append(o)});}
   function openTaskDialog(){
-    editingTask=null;$("#taskDialogTitle").textContent="制作を追加";$("#taskSubmitButton").textContent="工程を作成";
+    refreshCustomGenreOptions();editingTask=null;$("#taskDialogTitle").textContent="制作を追加";$("#taskSubmitButton").textContent="工程を作成";
     $("#taskName").value="";$("#taskNotes").value="";$("#taskGenre").value="";$("#taskDeadline").value=iso(new Date(viewYear,viewMonth+1,0));$("#taskDialog").showModal();
   }
   function openEditTaskDialog(id){
-    const t=state.tasks.find(x=>x.id===id);if(!t)return;editingTask=id;
+    const t=state.tasks.find(x=>x.id===id);if(!t)return;refreshCustomGenreOptions();editingTask=id;
     $("#taskDialogTitle").textContent="制作内容を編集";$("#taskSubmitButton").textContent="変更を保存";
     $("#taskName").value=t.name;$("#taskNotes").value=t.notes||"";$("#taskGenre").value=t.genre||"";$("#taskDeadline").value=t.deadline||"";$("#taskDialog").showModal();
   }
@@ -231,14 +234,35 @@
   $$("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
   $$(".theme-choice").forEach(b=>b.addEventListener("click",()=>{state.theme=b.dataset.theme;save();applyTheme();showToast("テーマを変更しました")}));
   $("#customAccent").addEventListener("input",e=>{state.customAccent=e.target.value;state.theme="custom";save();applyTheme()});
+  $("#customSub").addEventListener("input",e=>{state.customSub=e.target.value;state.theme="custom";save();applyTheme()});
   $("#showNotesSetting").addEventListener("change",e=>{state.showNotes=e.target.checked;save();render()});
   $$(".settings-tab").forEach(b=>b.addEventListener("click",()=>{$$(".settings-tab").forEach(x=>x.classList.toggle("active",x===b));$("#settingsGeneral").classList.toggle("hidden",b.dataset.settingsTab!=="general");$("#settingsTemplates").classList.toggle("hidden",b.dataset.settingsTab!=="templates");if(b.dataset.settingsTab==="templates")renderTemplateEditor()}));
-  function renderTemplateEditor(){const root=$("#templateEditor");root.innerHTML="";const data=getTemplates();
-    const labels={illustration:"イラスト・一枚絵",mv:"MV・映像制作",live2d:"Live2D",animation2d:"手描き2Dアニメーション",installation:"展示・インスタレーション",graphic:"グラフィック・デザイン",web:"Web・アプリ",game:"ゲーム",music:"楽曲制作",other:"その他"};
-    Object.entries(data).forEach(([key,items])=>{const group=document.createElement("details");group.className="template-group";const summary=document.createElement("summary");summary.textContent=labels[key]||key;group.append(summary);const rows=document.createElement("div");rows.className="template-rows";
-      items.forEach((item,index)=>{const row=document.createElement("div");row.className="template-row";row.dataset.key=key;row.dataset.index=index;const name=document.createElement("input");name.type="text";name.value=item[0];name.maxLength=60;name.setAttribute("aria-label","工程名");const hours=document.createElement("input");hours.type="number";hours.min="0.5";hours.step="0.5";hours.value=item[1];hours.setAttribute("aria-label","作業時間（時間）");const unit=document.createElement("span");unit.textContent="h";row.append(name,hours,unit);rows.append(row)});group.append(rows);root.append(group)});
+  function renderTemplateEditor(){
+    const root=$("#templateEditor");root.innerHTML="";const data=getTemplates();
+    const labels={illustration:"イラスト・一枚絵",mv:"MV・映像制作",live2d:"Live2D",animation2d:"手描き2Dアニメーション",installation:"展示・インスタレーション",game:"ゲーム",music:"楽曲制作",other:"その他"};
+    Object.entries(data).forEach(([key,items])=>{
+      const group=document.createElement("details");group.className="template-group";group.dataset.key=key;
+      const summary=document.createElement("summary");const custom=(state.customTemplates||[]).find(t=>"custom_"+t.id===key);summary.textContent=custom?custom.name:(labels[key]||key);group.append(summary);
+      if(custom){const del=document.createElement("button");del.type="button";del.className="text-button";del.textContent="このテンプレートを削除";del.addEventListener("click",()=>{if(!confirm(`「${custom.name}」を削除しますか？`))return;state.customTemplates=state.customTemplates.filter(t=>t.id!==custom.id);save();renderTemplateEditor();refreshCustomGenreOptions()});group.append(del)}
+      const rows=document.createElement("div");rows.className="template-rows";
+      items.forEach((item,index)=>{const row=document.createElement("div");row.className="template-row";const name=document.createElement("input");name.type="text";name.value=item[0];name.maxLength=60;name.setAttribute("aria-label","工程名");const hours=document.createElement("input");hours.type="number";hours.min="0.5";hours.step="0.5";hours.value=item[1];hours.setAttribute("aria-label","作業時間（時間）");const unit=document.createElement("span");unit.textContent="h";row.append(name,hours,unit);rows.append(row)});
+      const add=document.createElement("button");add.type="button";add.className="secondary-button";add.textContent="＋ 工程を追加";add.addEventListener("click",()=>{const row=document.createElement("div");row.className="template-row";const n=document.createElement("input");n.type="text";n.placeholder="工程名";n.value="新しい工程";const h=document.createElement("input");h.type="number";h.min="0.5";h.step="0.5";h.value="1";const u=document.createElement("span");u.textContent="h";row.append(n,h,u);rows.append(row)});
+      group.append(rows,add);root.append(group);
+    });
   }
-  $("#saveTemplatesBtn").addEventListener("click",()=>{const next={};$("#templateEditor .template-group").forEach(group=>{const rows=[...group.querySelectorAll(".template-row")];if(!rows.length)return;const key=rows[0].dataset.key;next[key]=rows.map(row=>[row.querySelector('input[type="text"]').value.trim()||"工程",Math.max(0.5,Number(row.querySelector('input[type="number"]').value)||0.5)])});state.templateOverrides=next;save();showToast("工程テンプレートを保存しました")});
+  $("#createTemplateBtn").addEventListener("click",()=>{const name=$("#newTemplateName").value.trim();if(!name){showToast("テンプレート名を入力してください");return}const id=uid();state.customTemplates=state.customTemplates||[];state.customTemplates.push({id,name,steps:[["企画・準備",2],["制作",8],["確認・修正",2],["仕上げ",2]]});save();$("#newTemplateName").value="";renderTemplateEditor();refreshCustomGenreOptions();showToast("新しいテンプレートを作成しました")});
+  $("#saveTemplatesBtn").addEventListener("click",()=>{
+    const next={};const customMap=new Map((state.customTemplates||[]).map(t=>["custom_"+t.id,t]));
+    $$("#templateEditor .template-group").forEach(group=>{const rows=[...group.querySelectorAll(".template-row")];const key=group.dataset.key;const steps=rows.map(row=>[row.querySelector('input[type="text"]').value.trim()||"工程",Math.max(0.5,Number(row.querySelector('input[type="number"]').value)||0.5)]);if(customMap.has(key))customMap.get(key).steps=steps;else next[key]=steps});
+    state.templateOverrides=next;save();showToast("工程テンプレートを保存しました")
+  });
+  // Daily reminder: reliable while the PWA is open; background delivery needs a Web Push server.
+  function reminderMessage(){const pending=state.tasks.flatMap(t=>(t.steps||[]).filter(s=>!s.done).map(s=>({task:t,step:s,due:s.deadline||t.deadline}))).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"))[0];return pending?`今日は「${pending.task.name}」の「${pending.step.name}」を進めましょう。`:(state.tasks.length?"今日は制作を少し進めてみましょう！":"今日は新しい制作の計画を立ててみましょう！")}
+  async function checkDailyReminder(){if(!state.dailyReminderEnabled||!('Notification' in window)||Notification.permission!=="granted")return;const now=new Date(),todayKey=iso(now),[hh,mm]=(state.dailyReminderTime||"09:00").split(":").map(Number);if(now.getHours()*60+now.getMinutes()<hh*60+mm||state.lastNotifiedDate===todayKey)return;try{const reg=await navigator.serviceWorker?.ready;if(reg)await reg.showNotification("つくるログ｜今日の制作",{body:reminderMessage(),icon:"./icon.svg",badge:"./icon.svg",tag:"tsukuru-daily-"+todayKey});else new Notification("つくるログ｜今日の制作",{body:reminderMessage()});state.lastNotifiedDate=todayKey;save()}catch(e){console.warn("通知を表示できませんでした",e)}}
+  $("#dailyReminderEnabled").addEventListener("change",e=>{state.dailyReminderEnabled=e.target.checked;save();if(e.target.checked)checkDailyReminder()});
+  $("#dailyReminderTime").addEventListener("change",e=>{state.dailyReminderTime=e.target.value||"09:00";save()});
+  $("#enableNotificationsBtn").addEventListener("click",async()=>{if(!("Notification" in window)){showToast("この環境では通知に対応していません");return}const permission=await Notification.requestPermission();showToast(permission==="granted"?"通知を許可しました":"通知が許可されていません");if(permission==="granted")checkDailyReminder()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDailyReminder()});window.addEventListener("focus",checkDailyReminder);setInterval(checkDailyReminder,30000);
   if("serviceWorker" in navigator && location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
   render();
 })();

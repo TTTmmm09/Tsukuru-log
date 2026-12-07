@@ -14,3 +14,10 @@
 
 ## データ
 タスクや設定はブラウザの localStorage (`tsukuru-log-v2`) に保存されます。既存データとの互換性を維持しています。
+
+
+## v7 update
+- Daily reminder time and notification permission settings (notification check runs while the app is open; background delivery requires a Web Push server).
+- Custom theme supports main and sub colors.
+- Fixed template editor tab and added custom workflow templates.
+- Removed Graphic/Design and Web/App templates; game template remains.
